@@ -75,6 +75,7 @@ function requestTicket(accId, token, number) {
   const child = fork(fileURLToPath(new URL("./ticket.mjs", import.meta.url)), [], {
     stdio: ["ignore", "ignore", "pipe", "ipc"],
   });
+  child.stderr.on("data", (d) => process.stderr.write(String(d)));
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("room ticket timed out")), TICKET_TIMEOUT_MS);
     child.once("message", (m) => {

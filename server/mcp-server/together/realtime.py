@@ -218,7 +218,7 @@ class NimSidecar:
 
     def _log_stderr(self, proc):
         for line in proc.stderr:
-            logger.debug("nim: %s", line.rstrip()[:300])
+            logger.info("nim: %s", line.rstrip()[:300])
 
     def request(self, op, timeout, **fields):
         """Send a command and wait for the event that answers it (same rid)."""
