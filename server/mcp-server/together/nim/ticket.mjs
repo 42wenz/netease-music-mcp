@@ -1,6 +1,6 @@
 // One-shot IM login that returns a chatroom enter ticket, then waits to be killed.
 // Kept in its own process because node-nim cleanup can hang a native thread.
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { connect } from "node:net";
 
 console.log = (...args) => console.error(...args);
@@ -26,7 +26,7 @@ process.once("message", async (req) => {
     const nim = mod.default ?? mod;
     const client = new nim.NIMClient();
     const plugin = new nim.NIMPlugin();
-    const config = { database_encrypt_key_: req.appKey, use_https_: true, sdk_log_level_: 2 };
+    const config = { database_encrypt_key_: req.appKey, use_https_: true, sdk_log_level_: 6 };
     if (!client.init(req.appKey, req.dataDir + "/", "", config)) throw new Error("IM client init failed");
     step("client init ok");
     client.initEventHandlers();
@@ -35,8 +35,20 @@ process.once("message", async (req) => {
       client.on(ev, (...a) => step(`event ${ev} ${JSON.stringify(a).slice(0, 200)}`));
     }
     probe("lbs.netease.im", 443);
+    for (const port of [8080, 443, 80]) probe("link.netease.im", port);
+    let seen = 0;
+    const tailSdkLog = () => {
+      try {
+        const dir = req.dataDir + "/log";
+        const text = readdirSync(dir).sort().map((f) => readFileSync(`${dir}/${f}`, "latin1").replace(/\0/g, "")).join("\n");
+        const lines = text.split("\n").filter((l) => /\[(net|connection|login|link)\]|login|connect|error|fail/i.test(l));
+        for (const l of lines.slice(seen)) step(`sdk: ${l.slice(0, 220)}`);
+        seen = lines.length;
+      } catch {}
+    };
     const poll = setInterval(() => {
       try { step(`login state=${client.getLoginState("")}`); } catch (e) { step(`login state error ${e.message}`); }
+      tailSdkLog();
     }, 4000);
     process.once("exit", () => clearInterval(poll));
     step("login begin");
