@@ -1,11 +1,21 @@
 // One-shot IM login that returns a chatroom enter ticket, then waits to be killed.
 // Kept in its own process because node-nim cleanup can hang a native thread.
 import { mkdirSync } from "node:fs";
+import { connect } from "node:net";
 
 console.log = (...args) => console.error(...args);
 
 const step = (name) => console.error(`ticket: ${name} +${Date.now() - t0}ms`);
 const t0 = Date.now();
+
+// Can this machine open a TCP connection to NetEase IM's config server at all?
+function probe(host, port) {
+  const started = Date.now();
+  const socket = connect({ host, port, timeout: 5000 });
+  socket.once("connect", () => { step(`tcp ${host}:${port} ok in ${Date.now() - started}ms`); socket.destroy(); });
+  socket.once("timeout", () => { step(`tcp ${host}:${port} timeout`); socket.destroy(); });
+  socket.once("error", (e) => step(`tcp ${host}:${port} error ${e.code || e.message}`));
+}
 
 process.once("message", async (req) => {
   try {
@@ -21,6 +31,14 @@ process.once("message", async (req) => {
     step("client init ok");
     client.initEventHandlers();
     plugin.initEventHandlers();
+    for (const ev of ["disconnect", "relogin", "kickout", "kickOtherClient", "multispotLogin"]) {
+      client.on(ev, (...a) => step(`event ${ev} ${JSON.stringify(a).slice(0, 200)}`));
+    }
+    probe("lbs.netease.im", 443);
+    const poll = setInterval(() => {
+      try { step(`login state=${client.getLoginState("")}`); } catch (e) { step(`login state error ${e.message}`); }
+    }, 4000);
+    process.once("exit", () => clearInterval(poll));
     step("login begin");
     const [login] = await client.login(req.appKey, req.accId, req.token, null, "");
     if (Number(login?.res_code_) !== 200) throw new Error(`IM login failed code=${login?.res_code_}`);
