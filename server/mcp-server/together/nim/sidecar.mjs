@@ -8,7 +8,7 @@
 //        {ev:"disconnected", rid} {ev:"error", rid, op, message} {ev:"fatal", message}
 import { createInterface } from "node:readline";
 import { fork } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -71,7 +71,11 @@ const sendRids = new Map();
 // The IM login that yields the room ticket runs in a throwaway child process:
 // node-nim's cleanup can hang a native thread, so we kill the child instead.
 function requestTicket(accId, token, number) {
-  const dataDir = mkdtempSync(join(tmpdir(), "ncm-nim-"));
+  // Keep the SDK's data dir between tickets: its first login fetches NetEase's server list (lbs)
+  // into it, and later logins then connect to those links instead of the built-in default
+  // link.netease.im:8080, which some hosts cannot reach.
+  const dataDir = join(tmpdir(), "ncm-nim-cache");
+  mkdirSync(dataDir, { recursive: true });
   const child = fork(fileURLToPath(new URL("./ticket.mjs", import.meta.url)), [], {
     stdio: ["ignore", "ignore", "pipe", "ipc"],
   });
@@ -87,7 +91,6 @@ function requestTicket(accId, token, number) {
     child.send({ appKey: APP_KEY, dataDir, accId, token, roomNumber: number });
   }).finally(() => {
     child.kill("SIGKILL");
-    try { rmSync(dataDir, { recursive: true, force: true }); } catch {}
   });
 }
 
