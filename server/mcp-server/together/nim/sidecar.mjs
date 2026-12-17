@@ -19,7 +19,7 @@ console.info = console.log;
 
 const APP_KEY = "3a6a3e48f6854dfa4e4464f3bdaec3b4"; // NetEase Cloud Music's IM app key
 const ENTER_TIMEOUT_MS = 15_000;
-const TICKET_TIMEOUT_MS = 20_000;
+const TICKET_TIMEOUT_MS = 90_000; // the SDK waits 30 s on link.netease.im:8080 before falling back
 
 const emit = (event) => process.stdout.write(JSON.stringify(event) + "\n");
 

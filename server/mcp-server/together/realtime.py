@@ -239,7 +239,7 @@ class NimSidecar:
             self.waiters.pop(rid, None)
 
     def connect(self, chat_room_id, credentials, profile):
-        return self.request('connect', 45, chatRoomId=str(chat_room_id), accId=credentials['acc_id'],
+        return self.request('connect', 130, chatRoomId=str(chat_room_id), accId=credentials['acc_id'],
                             token=credentials['token'],
                             profile={'nick': (profile or {}).get('nickname') or '',
                                      'avatar': (profile or {}).get('avatar') or ''})
