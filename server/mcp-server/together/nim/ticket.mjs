@@ -42,7 +42,7 @@ process.once("message", async (req) => {
         const dir = req.dataDir + "/log";
         const text = readdirSync(dir).sort().map((f) => readFileSync(`${dir}/${f}`, "latin1").replace(/\0/g, "")).join("\n");
         const lines = text.split("\n").filter((l) => /\[(net|connection|login|link)\]|login|connect|error|fail/i.test(l));
-        for (const l of lines.slice(seen)) step(`sdk: ${l.slice(0, 220)}`);
+        for (const l of lines.slice(seen)) if (!/account:/.test(l)) step(`sdk: ${l.slice(0, 220)}`);
         seen = lines.length;
       } catch {}
     };
