@@ -20,6 +20,7 @@ function probe(host, port) {
 process.once("message", async (req) => {
   try {
     step("start");
+    try { step(`dataDir has ${readdirSync(req.dataDir).length} entries`); } catch {}
     mkdirSync(req.dataDir, { recursive: true });
     const mod = await import("node-nim");
     step("sdk loaded");
@@ -41,7 +42,7 @@ process.once("message", async (req) => {
       try {
         const dir = req.dataDir + "/log";
         const text = readdirSync(dir).sort().map((f) => readFileSync(`${dir}/${f}`, "latin1").replace(/\0/g, "")).join("\n");
-        const lines = text.split("\n").filter((l) => /\[(net|connection|login|link)\]|login|connect|error|fail/i.test(l));
+        const lines = text.split("\n").filter((l) => /\[(net|connection|login|link)\]|login|connect|error|fail|link_count|SwitchLinkAddress|lbs|conf\.jsp/i.test(l));
         for (const l of lines.slice(seen)) if (!/account:/.test(l)) step(`sdk: ${l.slice(0, 220)}`);
         seen = lines.length;
       } catch {}
